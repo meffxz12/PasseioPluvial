@@ -39,10 +39,12 @@ class Cena {
 const VS = `
     attribute vec3 pos;
     attribute vec3 cor;
+    attribute vec3 normal;
 
     uniform float aspecto;
 
     varying vec3 corObjeto;
+    varying vec3 normalObjeto;
 
     void main() {
         vec3 p = pos - vec3(21.0, 15.0, 2.0);
@@ -60,17 +62,39 @@ const VS = `
         gl_Position = vec4(x, y, z, 1.0);
 
         corObjeto = cor;
+        normalObjeto = normal;
     }
 `;
 
-// Aplicacao das cores dos objetos
 const FS = `
     precision mediump float;
 
     varying vec3 corObjeto;
+    varying vec3 normalObjeto;
 
     void main() {
-        gl_FragColor = vec4(corObjeto, 1.0);
+
+        // Direcao da luz solar
+        vec3 luz = normalize(vec3(0.8, -0.45, 1.0));
+
+        // Normal da superficie
+        vec3 n = normalize(normalObjeto);
+
+        // Iluminacao ambiente
+        vec3 ambiente = vec3(0.72, 0.75, 0.80);
+
+        // Intensidade da luz difusa
+        float intensidade = max(dot(n, luz), 0.0);
+
+        // Cor da luz solar
+        vec3 solar = vec3(0.42, 0.38, 0.32);
+
+        // Combinacao das iluminacoes
+        vec3 iluminacao = ambiente + solar * intensidade;
+
+        vec3 corFinal = corObjeto * iluminacao;
+
+        gl_FragColor = vec4(corFinal, 1.0);
     }
 `;
 
@@ -123,6 +147,20 @@ function prepararCidade(gl) {
 
     gl.enableVertexAttribArray(cor);
     gl.vertexAttribPointer(cor, 3, gl.FLOAT, false, 40, 24);
+
+    // Vetores normais das superficies
+    const normal = gl.getAttribLocation(programa, "normal");
+
+    gl.enableVertexAttribArray(normal);
+
+    gl.vertexAttribPointer(
+        normal,
+        3,
+        gl.FLOAT,
+        false,
+        40,
+        12
+    );
 
     return programa;
 }
@@ -289,5 +327,8 @@ const geometria = new Float32Array(
 
 geometria.set(cidade);
 geometria.set(piso, cidade.length);
+
+
+
 
 
