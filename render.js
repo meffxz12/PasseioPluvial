@@ -8,52 +8,171 @@ class Cena {
         });
 
         if (!this.gl) {
-            throw new Error("WebGL não disponível");
+            throw new Error("WebGL nao disponivel");
         }
 
         this.gl.enable(this.gl.DEPTH_TEST);
         this.programa = prepararCidade(this.gl);
+
+        this.centrar();
+
+        this.uniformes = {};
+
+        for (const nome of [
+            "aspecto", "angulo", "inclinacao", "zoom"
+        ]) {
+            this.uniformes[nome] =
+                this.gl.getUniformLocation(this.programa, nome);
+        }
+    }
+
+    // Posicao inicial da camera
+    centrar() {
+        this.ang = Math.PI / 4;
+        this.inclinacao = Math.atan(1.5 / Math.sqrt(2));
+        this.zoom = 1;
+    }
+
+    // Interacao do usuario com a maquete
+    configurarControles() {
+        const canvas = this.canvas;
+
+        let arrastando = false;
+        let ultimoX = 0;
+        let ultimoY = 0;
+
+        canvas.style.cursor = "grab";
+        canvas.style.touchAction = "none";
+
+        canvas.onpointerdown = (evento) => {
+            if (evento.button !== 0) return;
+
+            arrastando = true;
+
+            ultimoX = evento.clientX;
+            ultimoY = evento.clientY;
+
+            canvas.setPointerCapture(evento.pointerId);
+            canvas.style.cursor = "grabbing";
+        };
+
+        canvas.onpointermove = (evento) => {
+            if (!arrastando) return;
+
+            const dx = evento.clientX - ultimoX;
+            const dy = evento.clientY - ultimoY;
+
+            this.ang += dx * 0.008;
+
+            this.inclinacao = Math.max(
+                0.15,
+                Math.min(
+                    Math.PI / 2,
+                    this.inclinacao + dy * 0.008
+                )
+            );
+
+            ultimoX = evento.clientX;
+            ultimoY = evento.clientY;
+
+            this.desenhar();
+        };
+
+        const finalizar = () => {
+            arrastando = false;
+            canvas.style.cursor = "grab";
+        };
+
+        canvas.onpointerup = finalizar;
+        canvas.onpointercancel = finalizar;
+        canvas.onlostpointercapture = finalizar;
+
+        // Controle de aproximacao
+        canvas.onwheel = (evento) => {
+            evento.preventDefault();
+
+            const fator = Math.exp(-evento.deltaY * 0.001);
+
+            this.zoom = Math.max(
+                0.5,
+                Math.min(6, this.zoom * fator)
+            );
+
+            this.desenhar();
+        };
+
+        // Restaurar camera
+        canvas.ondblclick = () => {
+            this.centrar();
+            this.desenhar();
+        };
     }
 
     desenhar() {
         const gl = this.gl;
 
-        gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+        gl.viewport(
+            0, 0,
+            this.canvas.width,
+            this.canvas.height
+        );
 
         gl.clearColor(0.69, 0.76, 0.80, 1.0);
 
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-
-        const aspecto = this.canvas.width / this.canvas.height;
-
-        gl.uniform1f(
-            gl.getUniformLocation(this.programa, "aspecto"),
-            aspecto
+        gl.clear(
+            gl.COLOR_BUFFER_BIT |
+            gl.DEPTH_BUFFER_BIT
         );
 
-        gl.drawArrays(gl.TRIANGLES, 0, geometria.length / 10);
+        const aspecto =
+            this.canvas.width / this.canvas.height;
+
+        gl.uniform1f(this.uniformes.aspecto, aspecto);
+        gl.uniform1f(this.uniformes.angulo, this.ang);
+        gl.uniform1f(this.uniformes.inclinacao, this.inclinacao);
+        gl.uniform1f(this.uniformes.zoom, this.zoom);
+
+        gl.drawArrays(
+            gl.TRIANGLES,
+            0,
+            geometria.length / 10
+        );
     }
 }
 
-// Posicionamento dos vertices no espaco 3D
 const VS = `
     attribute vec3 pos;
     attribute vec3 cor;
     attribute vec3 normal;
 
     uniform float aspecto;
+    uniform float angulo;
+    uniform float inclinacao;
+    uniform float zoom;
 
     varying vec3 corObjeto;
     varying vec3 normalObjeto;
 
     void main() {
+
         vec3 p = pos - vec3(21.0, 15.0, 2.0);
 
-        vec3 direita = normalize(vec3(-1.0, 1.0, 0.0));
-        vec3 frente = normalize(vec3(-1.0, -1.0, -1.5));
+        vec3 frente = vec3(
+            -cos(angulo) * cos(inclinacao),
+            -sin(angulo) * cos(inclinacao),
+            -sin(inclinacao)
+        );
+
+        vec3 direita = vec3(
+            -sin(angulo),
+            cos(angulo),
+            0.0
+        );
+
         vec3 cima = cross(direita, frente);
 
-        float escala = 2.0 / max(46.0, 62.0 / aspecto);
+        float escala = 2.0 * zoom /
+            max(46.0, 62.0 / aspecto);
 
         float x = dot(p, direita) * escala / aspecto;
         float y = dot(p, cima) * escala;
@@ -327,6 +446,8 @@ const geometria = new Float32Array(
 
 geometria.set(cidade);
 geometria.set(piso, cidade.length);
+
+
 
 
 
