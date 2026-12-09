@@ -118,8 +118,8 @@ function carro(x,y,c,bus=false){
  for(let yy of [.08,l-.21])box(x+w,y+yy,.34,.02,.13,.07,'ecdeba');
 }
 [[4.5,8.65,'cfb776'],[25,8.65,'739fa8'],[33,8.65,'c8aa65',true]].forEach(args=>carro(...args));
-for(const [x,y] of [[1.2,8.6],[11,17.6],[19,21],[30.85,16.8],[39.6,23.4],[20.4,5.9],[9.7,24.7]]){box(x-.35,y-.34,.025,.70,.68,.13,'aca18e');arvore(x,y,.15,2.45);}
-for(const [x,y] of [[9.7,8],[19,10],[29.5,17],[19.6,25],[8.9,19]]){box(x,y,.04,.07,.07,3.18,'666e69');box(x,y,3.18,.55,.065,.06,'666e69');box(x+.36,y-.065,3.19,.37,.16,.08,'626966');}
+for(const [x,y] of [[1.2,7.2],[12.4,17.6],[8,21.25],[32.2,16.8],[39.6,23.4],[23.6,7.8],[8.1,28.3]]){box(x-.35,y-.34,.025,.70,.68,.13,'aca18e');arvore(x,y,.15,2.45);}
+for(const [x,y] of [[9.25,8.2],[18.35,8.2],[28.35,17.9],[18.35,25],[9.25,18.2]]){box(x,y,.04,.07,.07,3.18,'666e69');box(x,y,3.18,.55,.065,.06,'666e69');box(x+.36,y-.065,3.19,.37,.16,.08,'626966');}
 
 const cidade=new Float32Array(verts);verts.length=0;
 const limitar=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -128,6 +128,8 @@ function passoPessoa(p,frente,lado){
  const livre=(x,y)=>x>.18&&y>.18&&x<41.82&&y<29.82&&!lotes.some(([a,b,w,l])=>x>a-.14&&x<a+w+.14&&y>b-.14&&y<b+l+.14)&&!veiculos.some(v=>x>v.x-.14&&x<v.x+v.w+.14&&y>v.y-.14&&y<v.y+v.l+.14);
  if(livre(p.x+dx,p.y))p.x+=dx;if(livre(p.x,p.y+dy))p.y+=dy;
 }
+
+
 
 
 
