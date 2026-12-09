@@ -1,4 +1,4 @@
-// Planta arquitetônica em metros. Lote [x,y,largura,comprimento,altura,fachada,teto verde].
+﻿// Planta arquitetônica em metros. Lote [x,y,largura,comprimento,altura,fachada,teto verde].
 const lotes=[
  [2,2,7,6,6.8,'e7dece',1],[13,2,5,4,2.7,'ded1ac',0],[22,2,6,5,7.1,'d17355',0],[32,2,7,6,5.8,'f0e8d7',1],
  [2,13,5,4,6.4,'d67758',1],[14,14,3,3,2.45,'c9c8af',0],[22,11,6,7,7.2,'d6d5bf',1],[33,13,5,4,3.1,'d8c9ac',0],
@@ -24,7 +24,9 @@ function copa(x,y,z,r){
 }
 function arvore(x,y,z,h){box(x-.04,y-.05,z,.09,.11,h*.72,'816d54');for(let j=0;j<5;j++)copa(x+(j?Math.cos(j*2.4)*h*.15:0),y+(j?Math.sin(j*2.4)*h*.15:0),z+h*(j?.73:.90),h*.29);}
 function edificio([x,y,w,l,h,cor,verde],id){
- const z=.15;box(x-.52,y-.5,.005,w+1.04,l+1,.14,'c6bdad',2);box(x,y,z,w,l,h,cor,1);
+ verde = false;
+ const z=.15;const recuo = id === 6 ? 0 : 0.5;
+ box(x-.52,y-recuo,.005,w+1.04,l+.5+recuo,.14,'c6bdad',2);box(x,y,z,w,l,h,cor,1);
  const andares=Math.max(2,Math.round(h/2.3));
  for(let k=0;k<4;k++){
   const frente=k<2,s=k%2?1:-1,len=frente?w:l,n=Math.round(len/1.45);
@@ -85,7 +87,20 @@ function biblioteca([x,y,w,l,h]){
 }
 lotes.forEach((lote,i)=>{
  if([1,5,7].includes(i))casa(lote);
- else if([3,8,10].includes(i))biblioteca(lote);
+  else if ([3, 8, 10].includes(i)) {
+    const cores = {
+        3: "b5c4c8",
+        8: "d5ae87",
+        10: "a5b7a0"
+    };
+
+    const novoLote = [...lote];
+
+    novoLote[5] = cores[i];
+    novoLote[6] = i === 8 ? 1 : 0;
+
+    edificio(novoLote, i);
+ }
  else edificio(lote,i);
 });
 // Área livre diante do pequeno pavilhão central.
@@ -102,7 +117,7 @@ function carro(x,y,c,bus=false){
  if(bus)for(let k=0;k<7;k++)box(x+.19+k*.49,Y,.60,.38,.035,.33,'4d6472',4);}
  for(let yy of [.08,l-.21])box(x+w,y+yy,.34,.02,.13,.07,'ecdeba');
 }
-[[7.9,9.18,'cfb776'],[25,8.2,'739fa8'],[10,27.9,'c8aa65',true]].forEach(args=>carro(...args));
+[[4.5,8.65,'cfb776'],[25,8.65,'739fa8'],[33,8.65,'c8aa65',true]].forEach(args=>carro(...args));
 for(const [x,y] of [[1.2,8.6],[11,17.6],[19,21],[30.85,16.8],[39.6,23.4],[20.4,5.9],[9.7,24.7]]){box(x-.35,y-.34,.025,.70,.68,.13,'aca18e');arvore(x,y,.15,2.45);}
 for(const [x,y] of [[9.7,8],[19,10],[29.5,17],[19.6,25],[8.9,19]]){box(x,y,.04,.07,.07,3.18,'666e69');box(x,y,3.18,.55,.065,.06,'666e69');box(x+.36,y-.065,3.19,.37,.16,.08,'626966');}
 for(const [x,y] of [[9.8,9],[19.1,8.6],[29.2,18.6],[9.9,18.8]])for(let i=0;i<6;i++)box(x+i*.24,y,.105,.12,.8,.009,'d4ccb5');
@@ -113,3 +128,6 @@ function passoPessoa(p,frente,lado){
  const livre=(x,y)=>x>.18&&y>.18&&x<41.82&&y<29.82&&!lotes.some(([a,b,w,l])=>x>a-.14&&x<a+w+.14&&y>b-.14&&y<b+l+.14)&&!veiculos.some(v=>x>v.x-.14&&x<v.x+v.w+.14&&y>v.y-.14&&y<v.y+v.l+.14);
  if(livre(p.x+dx,p.y))p.x+=dx;if(livre(p.x,p.y+dy))p.y+=dy;
 }
+
+
+
