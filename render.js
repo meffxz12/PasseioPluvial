@@ -14,12 +14,13 @@ class Cena {
         this.gl.enable(this.gl.DEPTH_TEST);
         this.programa = prepararCidade(this.gl);
 
+        this.pessoa = null;
         this.centrar();
 
         this.uniformes = {};
 
         for (const nome of [
-            "aspecto", "angulo", "inclinacao", "zoom"
+            "aspecto", "angulo", "inclinacao", "zoom", "naRua", "olho"
         ]) {
             this.uniformes[nome] =
                 this.gl.getUniformLocation(this.programa, nome);
@@ -36,6 +37,8 @@ class Cena {
     // Interacao do usuario com a maquete
     configurarControles() {
         const canvas = this.canvas;
+
+        this.configurarPasseio();
 
         let arrastando = false;
         let ultimoX = 0;
@@ -62,15 +65,13 @@ class Cena {
             const dx = evento.clientX - ultimoX;
             const dy = evento.clientY - ultimoY;
 
-            this.ang += dx * 0.008;
-
-            this.inclinacao = Math.max(
-                0.15,
-                Math.min(
-                    Math.PI / 2,
-                    this.inclinacao + dy * 0.008
-                )
-            );
+            if (this.pessoa) {
+                this.pessoa.yaw -= dx * 0.005;
+                this.pessoa.pitch = limitar(this.pessoa.pitch - dy * 0.005, -1.4, 1.4);
+            } else {
+                this.ang += dx * 0.008;
+                this.inclinacao = limitar(this.inclinacao + dy * 0.008, 0.15, Math.PI / 2);
+            }
 
             ultimoX = evento.clientX;
             ultimoY = evento.clientY;
@@ -89,6 +90,7 @@ class Cena {
 
         // Controle de aproximacao
         canvas.onwheel = (evento) => {
+            if (this.pessoa) return;
             evento.preventDefault();
 
             const fator = Math.exp(-evento.deltaY * 0.001);
@@ -103,9 +105,70 @@ class Cena {
 
         // Restaurar camera
         canvas.ondblclick = () => {
+            if (this.pessoa) return;
             this.centrar();
             this.desenhar();
         };
+    }
+
+    configurarPasseio() {
+        const teclas = new Set();
+        const movimento = ["KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight",
+            "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+        let quadro = null;
+        let anterior = 0;
+
+        const parar = () => {
+            teclas.clear();
+            if (quadro !== null) cancelAnimationFrame(quadro);
+            quadro = null;
+        };
+
+        const caminhar = (agora) => {
+            const segundos = Math.min((agora - anterior) / 1000, 0.05);
+            anterior = agora;
+            const frente =
+                Number(teclas.has("KeyW") || teclas.has("ArrowUp")) -
+                Number(teclas.has("KeyS") || teclas.has("ArrowDown"));
+            // passoPessoa usa o eixo lateral positivo para a esquerda.
+            const lado =
+                Number(teclas.has("KeyA") || teclas.has("ArrowLeft")) -
+                Number(teclas.has("KeyD") || teclas.has("ArrowRight"));
+            const norma = Math.hypot(frente, lado);
+            if (norma > 0) {
+                const correr = teclas.has("ShiftLeft") || teclas.has("ShiftRight");
+                const passo = segundos * (correr ? 3.2 : 1.65) / norma;
+                passoPessoa(this.pessoa, frente * passo, lado * passo);
+                this.desenhar();
+            }
+            quadro = requestAnimationFrame(caminhar);
+        };
+
+        window.addEventListener("keydown", (evento) => {
+            if (evento.ctrlKey || evento.altKey || evento.metaKey || evento.repeat) return;
+            if (evento.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(evento.target.tagName)) return;
+
+            if (evento.code === "KeyP" || (evento.code === "Escape" && this.pessoa)) {
+                parar();
+                this.pessoa = this.pessoa ? null : { x: 3.4, y: 10.8, yaw: 0, pitch: 0 };
+                this.desenhar();
+                return;
+            }
+
+            if (!this.pessoa || !movimento.includes(evento.code)) return;
+            evento.preventDefault();
+            teclas.add(evento.code);
+            if (quadro === null) {
+                anterior = performance.now();
+                quadro = requestAnimationFrame(caminhar);
+            }
+        });
+
+        window.addEventListener("keyup", (evento) => {
+            teclas.delete(evento.code);
+            if (teclas.size === 0) parar();
+        });
+        window.addEventListener("blur", parar);
     }
 
     desenhar() {
@@ -128,8 +191,11 @@ class Cena {
             this.canvas.width / this.canvas.height;
 
         gl.uniform1f(this.uniformes.aspecto, aspecto);
-        gl.uniform1f(this.uniformes.angulo, this.ang);
-        gl.uniform1f(this.uniformes.inclinacao, this.inclinacao);
+        const pessoa = this.pessoa;
+        gl.uniform1i(this.uniformes.naRua, pessoa ? 1 : 0);
+        if (pessoa) gl.uniform3f(this.uniformes.olho, pessoa.x, pessoa.y, 1.64);
+        gl.uniform1f(this.uniformes.angulo, pessoa ? pessoa.yaw : this.ang);
+        gl.uniform1f(this.uniformes.inclinacao, pessoa ? pessoa.pitch : this.inclinacao);
         gl.uniform1f(this.uniformes.zoom, this.zoom);
 
         gl.drawArrays(
@@ -149,11 +215,35 @@ const VS = `
     uniform float angulo;
     uniform float inclinacao;
     uniform float zoom;
+    uniform bool naRua;
+    uniform vec3 olho;
 
     varying vec3 corObjeto;
     varying vec3 normalObjeto;
 
     void main() {
+
+        corObjeto = cor;
+        normalObjeto = normal;
+
+        if (naRua) {
+            vec3 relativo = pos - olho;
+            vec3 direcao = vec3(cos(angulo) * cos(inclinacao),
+                                sin(angulo) * cos(inclinacao), sin(inclinacao));
+            vec3 lateral = vec3(sin(angulo), -cos(angulo), 0.0);
+            vec3 vertical = cross(lateral, direcao);
+            float distancia = dot(relativo, direcao);
+
+            // Campo vertical de 65 graus. Planos de corte em metros.
+            float focal = 1.0 / tan(radians(65.0) * 0.5);
+            const float perto = 0.05;
+            const float longe = 90.0;
+            float profundidade = ((longe + perto) * distancia - 2.0 * longe * perto)
+                                 / (longe - perto);
+            gl_Position = vec4(dot(relativo, lateral) * focal / aspecto,
+                               dot(relativo, vertical) * focal, profundidade, distancia);
+            return;
+        }
 
         vec3 p = pos - vec3(21.0, 15.0, 2.0);
 
@@ -179,9 +269,6 @@ const VS = `
         float z = dot(p, frente) / 80.0;
 
         gl_Position = vec4(x, y, z, 1.0);
-
-        corObjeto = cor;
-        normalObjeto = normal;
     }
 `;
 
@@ -446,6 +533,7 @@ const geometria = new Float32Array(
 
 geometria.set(cidade);
 geometria.set(piso, cidade.length);
+
 
 
 
