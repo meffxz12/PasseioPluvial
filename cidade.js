@@ -120,7 +120,7 @@ function carro(x,y,c,bus=false){
 [[4.5,8.65,'cfb776'],[25,8.65,'739fa8'],[33,8.65,'c8aa65',true]].forEach(args=>carro(...args));
 for(const [x,y] of [[1.2,8.6],[11,17.6],[19,21],[30.85,16.8],[39.6,23.4],[20.4,5.9],[9.7,24.7]]){box(x-.35,y-.34,.025,.70,.68,.13,'aca18e');arvore(x,y,.15,2.45);}
 for(const [x,y] of [[9.7,8],[19,10],[29.5,17],[19.6,25],[8.9,19]]){box(x,y,.04,.07,.07,3.18,'666e69');box(x,y,3.18,.55,.065,.06,'666e69');box(x+.36,y-.065,3.19,.37,.16,.08,'626966');}
-for(const [x,y] of [[9.8,9],[19.1,8.6],[29.2,18.6],[9.9,18.8]])for(let i=0;i<6;i++)box(x+i*.24,y,.105,.12,.8,.009,'d4ccb5');
+
 const cidade=new Float32Array(verts);verts.length=0;
 const limitar=(v,a,b)=>Math.max(a,Math.min(b,v));
 function passoPessoa(p,frente,lado){
@@ -128,6 +128,7 @@ function passoPessoa(p,frente,lado){
  const livre=(x,y)=>x>.18&&y>.18&&x<41.82&&y<29.82&&!lotes.some(([a,b,w,l])=>x>a-.14&&x<a+w+.14&&y>b-.14&&y<b+l+.14)&&!veiculos.some(v=>x>v.x-.14&&x<v.x+v.w+.14&&y>v.y-.14&&y<v.y+v.l+.14);
  if(livre(p.x+dx,p.y))p.x+=dx;if(livre(p.x,p.y+dy))p.y+=dy;
 }
+
 
 
 
