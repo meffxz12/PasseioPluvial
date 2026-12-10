@@ -40,12 +40,37 @@ function avancar(s, intensidade, bairro, capacidade) {
     }
   }
   for (let i = 0; i < total; i++) s.agua[i] = Math.max(0, s.agua[i] + s.saldo[i]);
+  for (const bueiro of bairro.bueiros) {
+    const saida = Math.min(s.agua[bueiro], capacidade);
+    s.agua[bueiro] -= saida;
+    s.drenado += saida;
+  }
   s.passo++;
 }
 function medidas(s) {
   return {alagadas:s.agua.reduce((n,h) => n + (h >= LIMIAR),0), pico:Math.max(...s.agua)};
 }
 
-function bairroNovo() {
-  return {altura:Float64Array.from(cota), bueiros:new Set()};
+function bairroNovo(comBueiro=false) {
+  return {altura:Float64Array.from(cota), bueiros:new Set(comBueiro ? [996] : [])};
+}
+function alterar(bairro, ferramenta, i) {
+  if (i<0 || i>=total || predio[i]) return false;
+  if (ferramenta === 'instalar') {
+    if (bairro.bueiros.has(i)) return false;
+    bairro.bueiros.add(i);
+    return true;
+  }
+  if (ferramenta === 'retirar') return bairro.bueiros.delete(i);
+  if (!['elevar','baixar'].includes(ferramenta)) return false;
+  // Pincel suave com raio de duas células. O centro muda até 20 mm por clique.
+  let mudou=false;
+  for(let j=0;j<total;j++) {
+    const d=Math.hypot(i%COLUNAS-j%COLUNAS,Math.floor(i/COLUNAS)-Math.floor(j/COLUNAS));
+    if (d>=2 || predio[j]) continue;
+    const h=bairro.altura[j];
+    bairro.altura[j]=Math.max(cota[j]-100,Math.min(cota[j]+100,h+(ferramenta==='elevar'?1:-1)*20*(1-d/2)));
+    mudou ||= h!==bairro.altura[j];
+  }
+  return mudou;
 }
