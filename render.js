@@ -14,13 +14,14 @@ class Cena {
         this.gl.enable(this.gl.DEPTH_TEST);
         this.programa = prepararCidade(this.gl);
 
+        this.selecao = null;
         this.pessoa = null;
         this.centrar();
 
         this.uniformes = {};
 
         for (const nome of [
-            "aspecto", "angulo", "inclinacao", "zoom", "naRua", "olho"
+            "aspecto", "angulo", "inclinacao", "zoom", "naRua", "olho", "consultarCelula", "celulaAtiva"
         ]) {
             this.uniformes[nome] =
                 this.gl.getUniformLocation(this.programa, nome);
@@ -40,6 +41,7 @@ class Cena {
 
         this.configurarPasseio();
 
+        let ponteiro = null;
         let arrastando = false;
         let ultimoX = 0;
         let ultimoY = 0;
@@ -48,9 +50,10 @@ class Cena {
         canvas.style.touchAction = "none";
 
         canvas.onpointerdown = (evento) => {
-            if (evento.button !== 0) return;
+            if (evento.button !== 0 || ponteiro !== null) return;
 
-            arrastando = true;
+            ponteiro = evento.pointerId;
+            arrastando = false;
 
             ultimoX = evento.clientX;
             ultimoY = evento.clientY;
@@ -60,10 +63,13 @@ class Cena {
         };
 
         canvas.onpointermove = (evento) => {
-            if (!arrastando) return;
+            if (ponteiro !== evento.pointerId) return;
 
             const dx = evento.clientX - ultimoX;
             const dy = evento.clientY - ultimoY;
+
+            if (!arrastando && Math.hypot(dx, dy) < 5) return;
+            arrastando = true;
 
             if (this.pessoa) {
                 this.pessoa.yaw -= dx * 0.005;
@@ -79,7 +85,15 @@ class Cena {
             this.desenhar();
         };
 
-        const finalizar = () => {
+        const finalizar = (evento) => {
+            if (ponteiro !== evento.pointerId) return;
+            const deslocamento = Math.hypot(evento.clientX - ultimoX, evento.clientY - ultimoY);
+            const clique = evento.type === "pointerup" && !arrastando && deslocamento < 5;
+            ponteiro = null;
+            if (clique && !this.pessoa) {
+                const area = canvas.getBoundingClientRect();
+                this.selecionar(evento.clientX - area.left, evento.clientY - area.top);
+            }
             arrastando = false;
             canvas.style.cursor = "grab";
         };
@@ -171,7 +185,41 @@ class Cena {
         window.addEventListener("blur", parar);
     }
 
-    desenhar() {
+    // Coordenadas locais do canvas em pixels CSS. Retorna o indice da rua ou null.
+    selecionar(x, y) {
+        if (this.pessoa) return null;
+        const gl = this.gl;
+        const area = this.canvas.getBoundingClientRect();
+        let indice = null;
+        if (x >= 0 && y >= 0 && x < area.width && y < area.height) {
+            const px = Math.floor(x * gl.drawingBufferWidth / area.width);
+            const py = gl.drawingBufferHeight - 1 - Math.floor(y * gl.drawingBufferHeight / area.height);
+            const pixel = new Uint8Array(4);
+            const dithering = gl.isEnabled(gl.DITHER);
+            gl.disable(gl.DITHER);
+            try {
+                this.desenhar(true);
+                gl.readPixels(px, py, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+            } finally {
+                if (dithering) gl.enable(gl.DITHER);
+            }
+            if (pixel[2] === 255 && pixel[0] < 42 && pixel[1] < 30) {
+                indice = pixel[0] + 42 * pixel[1];
+            }
+        }
+        this.selecao = indice;
+        this.desenhar();
+        const detalhe = indice === null ? null : {
+            coluna: indice % 42, linha: Math.floor(indice / 42), indice
+        };
+        this.canvas.title = detalhe
+            ? `Coluna ${detalhe.coluna} | Linha ${detalhe.linha} | Célula ${indice}`
+            : "";
+        this.canvas.dispatchEvent(new CustomEvent("celulaselecionada", { detail: detalhe }));
+        return indice;
+    }
+
+    desenhar(consulta = false) {
         const gl = this.gl;
 
         gl.viewport(
@@ -180,7 +228,13 @@ class Cena {
             this.canvas.height
         );
 
-        gl.clearColor(0.69, 0.76, 0.80, 1.0);
+        if (consulta === true) gl.clearColor(0, 0, 0, 1);
+        else gl.clearColor(0.69, 0.76, 0.80, 1.0);
+        gl.uniform1i(this.uniformes.consultarCelula, consulta === true ? 1 : 0);
+        const indice = this.selecao;
+        gl.uniform2f(this.uniformes.celulaAtiva,
+            indice === null ? -1 : indice % 42,
+            indice === null ? -1 : Math.floor(indice / 42));
 
         gl.clear(
             gl.COLOR_BUFFER_BIT |
@@ -203,13 +257,103 @@ class Cena {
             0,
             geometria.length / 10
         );
+        this.canvas.dispatchEvent(new Event("vistatualizada"));
     }
+}
+
+// Marcadores da câmera em primeira pessoa. Os pontos vêm de passeio.js.
+function ativarSetasDePasseio(cena) {
+    if (typeof destinos !== "function") throw new Error("Carregue passeio.js antes de ativar as setas.");
+    const canvas = cena.canvas;
+    let viagem = null;
+
+    function caminhar(alvo) {
+        const pessoa = cena.pessoa;
+        if (!pessoa || viagem || !corredorLivre(pessoa, alvo)) return;
+        const trajeto = { pessoa, tempo: performance.now(), x: pessoa.x, y: pessoa.y };
+        viagem = trajeto;
+        canvas.focus({ preventScroll: true });
+        cena.desenhar();
+
+        function passo(agora) {
+            if (viagem !== trajeto) return;
+            if (cena.pessoa !== pessoa || pessoa.x !== trajeto.x || pessoa.y !== trajeto.y) {
+                viagem = null;
+                cena.desenhar();
+                return;
+            }
+            const dx = alvo.x - pessoa.x;
+            const dy = alvo.y - pessoa.y;
+            const restante = Math.hypot(dx, dy);
+            const metros = Math.min(restante, 3.2 * Math.min((agora - trajeto.tempo) / 1000, 0.05));
+            trajeto.tempo = agora;
+            if (metros > 0) {
+                const direcao = Math.atan2(dy, dx) - pessoa.yaw;
+                passoPessoa(pessoa, metros * Math.cos(direcao), metros * Math.sin(direcao));
+            }
+            const bloqueado = metros > 0 && pessoa.x === trajeto.x && pessoa.y === trajeto.y;
+            trajeto.x = pessoa.x;
+            trajeto.y = pessoa.y;
+            if (bloqueado || Math.hypot(alvo.x - pessoa.x, alvo.y - pessoa.y) < 0.025) viagem = null;
+            cena.desenhar();
+            if (viagem === trajeto) requestAnimationFrame(passo);
+        }
+        requestAnimationFrame(passo);
+    }
+
+    const botoes = Array.from({ length: 3 }, () => {
+        const botao = document.createElement("button");
+        botao.type = "button";
+        botao.hidden = true;
+        botao.style.cssText = "position:fixed;z-index:2;width:60px;height:42px;border-radius:50%;border:1.5px solid white;background:rgba(30,35,36,.53);color:white;transform:translate(-50%,-50%);cursor:pointer;touch-action:manipulation";
+        const seta = document.createElement("span");
+        seta.style.cssText = "display:inline-block;width:16px;height:16px;border-top:6px solid white;border-right:6px solid white;transform:translateY(4px) rotate(-45deg)";
+        botao.append(seta);
+        document.body.append(botao);
+        return botao;
+    });
+
+    function atualizar() {
+        const p = cena.pessoa;
+        const area = canvas.getBoundingClientRect();
+        const opcoes = p && !viagem ? destinos(p) : [];
+        const focal = 1 / Math.tan(65 * Math.PI / 360);
+        const aspecto = canvas.width / canvas.height;
+
+        botoes.forEach((botao, i) => {
+            botao.hidden = true;
+            const opcao = opcoes[i];
+            if (!opcao) return;
+            const dx = opcao.q.x - p.x;
+            const dy = opcao.q.y - p.y;
+            const frente = dx * Math.cos(p.yaw) + dy * Math.sin(p.yaw);
+            const lado = dx * Math.sin(p.yaw) - dy * Math.cos(p.yaw);
+            const dz = 0.04 - 1.64;
+            const profundidade = frente * Math.cos(p.pitch) + dz * Math.sin(p.pitch);
+            if (profundidade <= 0.05) return;
+            const cima = dz * Math.cos(p.pitch) - frente * Math.sin(p.pitch);
+            const x = area.width * (1 + focal * lado / (aspecto * profundidade)) / 2;
+            const y = area.height * (1 - focal * cima / profundidade) / 2;
+            if (x < 30 || x > area.width - 30 || y < 21 || y > area.height - 21) return;
+            botao.style.left = (area.left + x) + "px";
+            botao.style.top = (area.top + y) + "px";
+            botao.setAttribute("aria-label", "Caminhar até o ponto " + (i + 1));
+            botao.onclick = () => caminhar(opcao.q);
+            botao.hidden = false;
+        });
+    }
+
+    if (!canvas.hasAttribute("tabindex")) canvas.tabIndex = 0;
+    canvas.addEventListener("vistatualizada", atualizar);
+    window.addEventListener("scroll", atualizar, { passive: true });
+    atualizar();
 }
 
 const VS = `
     attribute vec3 pos;
     attribute vec3 cor;
     attribute vec3 normal;
+    attribute float material;
 
     uniform float aspecto;
     uniform float angulo;
@@ -218,6 +362,8 @@ const VS = `
     uniform bool naRua;
     uniform vec3 olho;
 
+    varying mediump vec2 posicaoMapa;
+    varying mediump float rua;
     varying vec3 corObjeto;
     varying vec3 normalObjeto;
 
@@ -225,6 +371,8 @@ const VS = `
 
         corObjeto = cor;
         normalObjeto = normal;
+        posicaoMapa = pos.xy;
+        rua = material == 9.0 ? 1.0 : 0.0;
 
         if (naRua) {
             vec3 relativo = pos - olho;
@@ -274,12 +422,21 @@ const VS = `
 
 const FS = `
     precision mediump float;
+    uniform bool consultarCelula;
+    uniform vec2 celulaAtiva;
 
+    varying mediump vec2 posicaoMapa;
+    varying mediump float rua;
     varying vec3 corObjeto;
     varying vec3 normalObjeto;
 
     void main() {
 
+        vec2 celula = floor(posicaoMapa);
+        if (consultarCelula) {
+            gl_FragColor = rua > 0.5 ? vec4(celula / 255.0, 1.0, 1.0) : vec4(0, 0, 0, 1);
+            return;
+        }
         // Direcao da luz solar
         vec3 luz = normalize(vec3(0.8, -0.45, 1.0));
 
@@ -300,6 +457,11 @@ const FS = `
 
         vec3 corFinal = corObjeto * iluminacao;
 
+        if (rua > 0.5 && all(equal(celula, celulaAtiva))) {
+            vec2 bordas = abs(fract(posicaoMapa) - 0.5);
+            float mistura = max(bordas.x, bordas.y) > 0.44 ? 0.95 : 0.45;
+            corFinal = mix(corFinal, vec3(1.0, 0.68, 0.16), mistura);
+        }
         gl_FragColor = vec4(corFinal, 1.0);
     }
 `;
@@ -368,6 +530,9 @@ function prepararCidade(gl) {
         12
     );
 
+    const material = gl.getAttribLocation(programa, "material");
+    gl.enableVertexAttribArray(material);
+    gl.vertexAttribPointer(material, 1, gl.FLOAT, false, 40, 36);
     return programa;
 }
 
@@ -385,29 +550,29 @@ function criarPiso() {
     const branco = [0.92, 0.91, 0.86];
 
     // Superficie formada por dois triangulos
-    function face(a, b, c, d, cor, normal = [0, 0, 1]) {
+    function face(a, b, c, d, cor, normal = [0, 0, 1], material = 6) {
         for (const ponto of [a, b, c, a, c, d]) {
             vertices.push(
                 ...ponto,
                 ...normal,
                 ...cor,
-                6
+                material
             );
         }
     }
 
-    function plano(x, y, largura, altura, z, cor) {
+    function plano(x, y, largura, altura, z, cor, material = 6) {
         face(
             [x, y, z],
             [x + largura, y, z],
             [x + largura, y + altura, z],
             [x, y + altura, z],
-            cor
+            cor, [0, 0, 1], material
         );
     }
 
     // Base asfaltada
-    plano(0, 0, 42, 30, -0.01, asfalto);
+    plano(0, 0, 42, 30, -0.01, asfalto, 9);
 
     // Calcadas elevadas com meio-fio
     function quarteirao(x, y, w, h, residencial) {
@@ -486,7 +651,7 @@ function criarPiso() {
     for (const y of [9.75, 19.5]) {
         for (const [inicio, fim] of colunas) {
             for (let x = inicio + 1.3; x + 0.85 < fim - 1; x += 1.65) {
-                plano(x, y - 0.04, 0.85, 0.08, 0.005, amarelo);
+                plano(x, y - 0.04, 0.85, 0.08, 0.005, amarelo, 9);
             }
         }
     }
@@ -495,7 +660,7 @@ function criarPiso() {
     for (const x of [10.55, 20, 30]) {
         for (const [inicio, fim] of linhas) {
             for (let y = inicio + 1.2; y + 0.7 < fim - 1; y += 1.5) {
-                plano(x - 0.035, y, 0.07, 0.7, 0.005, amarelo);
+                plano(x - 0.035, y, 0.07, 0.7, 0.005, amarelo, 9);
             }
         }
     }
@@ -512,7 +677,7 @@ function criarPiso() {
                 0.65,
                 espaco * 0.55,
                 0.012,
-                branco
+                branco, 9
             );
         }
     }
