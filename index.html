@@ -3,88 +3,197 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Passeio Pluvial</title>
     <link rel="stylesheet" href="estilo.css">
 </head>
 
 <body>
     <header>
-        <div><span class="brand">≋</span> Passeio Pluvial</div><small>Simulador de drenagem urbana</small>
+        <div><span class="brand">≋</span> Passeio Pluvial</div>
+        <small>Simulador de drenagem urbana</small>
     </header>
+
     <main>
-        <div class="heading"><button id="config" aria-expanded="false" aria-controls="configuracao">Ajustes do
-                bairro</button><button id="run" class="primary">▶ Iniciar chuva</button></div>
+        <div class="heading">
+            <button id="config" aria-expanded="false" aria-controls="configuracao">
+                Ajustes do bairro
+            </button>
+            <button id="run" class="primary">▶ Iniciar chuva</button>
+        </div>
+
         <div class="layout">
             <section class="scene">
+
                 <div class="scenehead">
-                    <div class="cameraTabs"><button id="aerea" aria-pressed="false">Maquete</button><button
-                            id="pedestre" aria-pressed="true">Passeio</button></div>
-                    <div class="seg"><button id="mod" aria-pressed="true">Editado</button><button id="ref"
-                            aria-pressed="false">Referência</button><button id="duplo" aria-pressed="false">Lado a
-                            lado</button></div>
+                    <div class="cameraTabs">
+                        <button id="aerea" aria-pressed="false">Maquete</button>
+                        <button id="pedestre" aria-pressed="true">Passeio</button>
+                    </div>
+
+                    <div class="seg">
+                        <button id="mod" aria-pressed="true">Editado</button>
+                        <button id="ref" aria-pressed="false">Referência</button>
+                        <button id="duplo" aria-pressed="false">Lado a lado</button>
+                    </div>
                 </div>
+
                 <div class="viewport">
                     <div id="painels">
-                        <div id="painelRef" class="painel" hidden><canvas id="refMap"
-                                aria-label="Referência sem drenagem"></canvas><span class="tag">Referência</span></div>
-                        <div class="painel"><canvas id="map" tabindex="0"
-                                aria-label="Bairro tridimensional interativo. Use as setas para escolher uma célula e Enter para aplicar a ferramenta."></canvas>
-                            <div id="setasRua" aria-label="Destinos na rua"></div><span class="tag"
-                                id="tag">Editado</span>
+                        <div id="painelRef" class="painel" hidden>
+                            <canvas id="refMap" aria-label="Referência sem drenagem"></canvas>
+                            <span class="tag">Referência</span>
                         </div>
-                    </div><span id="clock">00:00 / 15:00</span>
-                    <div class="walkcam" id="walkcam"><button id="partida">Voltar ao início</button></div>
-                    <div class="cam" id="orbita"><button id="left" aria-label="Girar à esquerda">↶</button><button
-                            id="right" aria-label="Girar à direita">↷</button><button id="out"
-                            aria-label="Afastar">−</button><button id="in" aria-label="Aproximar">+</button><output
-                            id="escala">1×</output><button id="focar">Focar rua</button><button id="top">Vista
-                            superior</button><button id="home">Centrar</button></div>
+
+                        <div class="painel">
+                            <canvas
+                                id="map"
+                                tabindex="0"
+                                aria-label="Bairro tridimensional interativo. Use as setas para escolher uma célula e Enter para aplicar a ferramenta.">
+                            </canvas>
+
+                            <div id="setasRua" aria-label="Destinos na rua"></div>
+                            <span class="tag" id="tag">Editado</span>
+                        </div>
+                    </div>
+
+                    <span id="clock">00:00 / 15:00</span>
+
+                    <!-- Controles do modo caminhada -->
+                    <div class="walkcam" id="walkcam">
+
+                        <div class="pad" aria-label="Direcional para caminhar">
+                            <button
+                                type="button"
+                                data-move="frente"
+                                aria-label="Caminhar para frente">▲</button>
+
+                            <div>
+                                <button
+                                    type="button"
+                                    data-move="esquerda"
+                                    aria-label="Caminhar para a esquerda">◀</button>
+
+                                <button
+                                    type="button"
+                                    data-move="tras"
+                                    aria-label="Caminhar para trás">▼</button>
+
+                                <button
+                                    type="button"
+                                    data-move="direita"
+                                    aria-label="Caminhar para a direita">▶</button>
+                            </div>
+                        </div>
+
+                        <button id="partida" type="button">
+                            Voltar ao início
+                        </button>
+                    </div>
+
+                    <!-- Controles da câmera aérea -->
+                    <div class="cam" id="orbita">
+                        <button id="left" aria-label="Girar à esquerda">↶</button>
+                        <button id="right" aria-label="Girar à direita">↷</button>
+                        <button id="out" aria-label="Afastar">−</button>
+                        <button id="in" aria-label="Aproximar">+</button>
+                        <output id="escala">1×</output>
+                        <button id="focar">Focar rua</button>
+                        <button id="top">Vista superior</button>
+                        <button id="home">Centrar</button>
+                    </div>
                 </div>
-                <div class="legend"><span><i class="drain"></i>Bueiro</span><span><i class="water"></i> Lâmina de
-                        água</span><span id="pos">Arraste para girar · role para aproximar</span></div>
+
+                <div class="legend">
+                    <span><i class="drain"></i> Bueiro</span>
+                    <span><i class="water"></i> Lâmina de água</span>
+                    <span id="pos">Arraste para girar · role para aproximar</span>
+                </div>
             </section>
+
+            <!-- Painel de configurações -->
             <aside id="configuracao" hidden>
-                <h2>Configurar experimento</h2><label for="rain">Chuva <strong id="rate"></strong></label><input
-                    type="range" id="rain" min="30" max="150" step="10" value="90">
-                <label for="cap">Capacidade por bueiro <strong id="capacity"></strong></label><input type="range"
-                    id="cap" min="1" max="12" value="8">
+                <h2>Configurar experimento</h2>
+
+                <label for="rain">
+                    Chuva <strong id="rate"></strong>
+                </label>
+                <input type="range" id="rain" min="30" max="150" step="10" value="90">
+
+                <label for="cap">
+                    Capacidade por bueiro <strong id="capacity"></strong>
+                </label>
+                <input type="range" id="cap" min="1" max="12" value="8">
+
                 <hr>
+
                 <h2>Editar bairro</h2>
                 <p class="hint">Escolha uma ferramenta e clique em uma rua.</p>
-                <div class="tools" id="tools"><button data-tool="ver" aria-pressed="true">Inspecionar</button><button
-                        data-tool="instalar">+ Colocar bueiro</button><button data-tool="retirar">− Retirar
-                        bueiro</button><button data-tool="elevar">↑ Elevar solo</button><button data-tool="baixar">↓
-                        Baixar solo</button></div>
-                <p id="info" class="info" role="status"></p><button id="undo">Desfazer edição</button>
-                <hr><button id="reset">Zerar tempo</button> <button id="original">Restaurar bairro</button>
+
+                <div class="tools" id="tools">
+                    <button data-tool="ver" aria-pressed="true">Inspecionar</button>
+                    <button data-tool="instalar">+ Colocar bueiro</button>
+                    <button data-tool="retirar">− Retirar bueiro</button>
+                    <button data-tool="elevar">↑ Elevar solo</button>
+                    <button data-tool="baixar">↓ Baixar solo</button>
+                </div>
+
+                <p id="info" class="info" role="status"></p>
+
+                <button id="undo">Desfazer edição</button>
+
                 <hr>
+
+                <button id="reset">Zerar tempo</button>
+                <button id="original">Restaurar bairro</button>
+
+                <hr>
+
                 <h2>Onde colocar um bueiro?</h2>
-                <p class="hint">Teste um bueiro adicional no bairro editado. A comparação usa o resultado após 15
-                    minutos.</p>
-                <label for="criterio">Objetivo</label><select id="criterio">
+                <p class="hint">
+                    Teste um bueiro adicional no bairro editado.
+                    A comparação usa o resultado após 15 minutos.
+                </p>
+
+                <label for="criterio">Objetivo</label>
+                <select id="criterio">
                     <option value="pico">Menor profundidade máxima</option>
                     <option value="alagadas">Menor área alagada</option>
                 </select>
-                <label for="alcance">Posições avaliadas</label><select id="alcance">
+
+                <label for="alcance">Posições avaliadas</label>
+                <select id="alcance">
                     <option value="rapida">Busca rápida · até 16 pontos</option>
                     <option value="todas">Todas as células livres</option>
                 </select>
-                <div class="acoes"><button id="analisar">Analisar posições</button><button id="cancelar"
-                        hidden>Cancelar</button></div>
-                <p id="analise" role="status" class="hint">A busca considera os bueiros já instalados.</p><button
-                    id="usar" hidden>Instalar no ponto indicado</button>
+
+                <div class="acoes">
+                    <button id="analisar">Analisar posições</button>
+                    <button id="cancelar" hidden>Cancelar</button>
+                </div>
+
+                <p id="analise" role="status" class="hint">
+                    A busca considera os bueiros já instalados.
+                </p>
+
+                <button id="usar" hidden>Instalar no ponto indicado</button>
             </aside>
         </div>
+
+        <!-- Resultados -->
         <details class="leituras">
             <summary>Resultados da simulação</summary>
+
             <section class="results">
                 <div>
                     <p class="eyebrow">RESULTADOS SIMULTÂNEOS</p>
                     <h2>Efeito da intervenção</h2>
-                    <p class="hint">Mesmo bairro inicial, mesma chuva, mesmo instante. A referência conserva o relevo
-                        original e não tem bueiros.</p>
+                    <p class="hint">
+                        Mesmo bairro inicial, mesma chuva, mesmo instante.
+                        A referência conserva o relevo original e não tem bueiros.
+                    </p>
                 </div>
+
                 <div class="table">
                     <table>
                         <thead>
@@ -100,28 +209,46 @@
                 </div>
             </section>
         </details>
+
+        <!-- Explicação da simulação -->
         <details>
             <summary>Como funciona a simulação</summary>
-            <p>O terreno usa 42 × 30 células de 1 m². A cada 5 segundos simulados, a chuva cai nas áreas livres e a água
-                flui para os vizinhos de menor nível. A água tem altura visual ampliada, ondulações e reflexos dos
-                prédios. As métricas usam a profundidade calculada pelo modelo. As edificações são ilustrativas e
-                bloqueiam o fluxo. O modelo usa bordas fechadas, sem infiltração nem contribuição dos telhados. Os
-                resultados descrevem este bairro fictício.</p>
-            <p>No passeio, arraste a imagem para olhar ao redor e toque nas setas brancas sobre o asfalto para ir ao
-                ponto seguinte. No teclado, também é possível caminhar com W/A/S/D ou setas. Arraste para olhar,
-                inclusive para o chão. Toque no piso para usar a ferramenta escolhida. Na vista aérea, arraste para
-                girar e inclinar a câmera. Use dois dedos, a roda do mouse ou os botões de zoom. Selecione uma célula e
-                use Focar rua para aproximá-la. A busca rápida escolhe as duas células livres com mais água em cada um
-                de oito setores; a completa testa todas as posições livres sem bueiro. Em caso de empate, a outra
-                métrica desempata. A vista superior facilita a seleção das ruas. Com o mapa em foco, use as setas e
-                Enter. Editar o bairro ou os parâmetros zera o tempo nos dois cenários. Zerar o tempo preserva as
-                intervenções.</p>
+
+            <p>
+                O terreno usa 42 × 30 células de 1 m². A cada 5 segundos
+                simulados, a chuva cai nas áreas livres e a água flui para
+                os vizinhos de menor nível. A água tem altura visual ampliada,
+                ondulações e reflexos dos prédios. As métricas usam a
+                profundidade calculada pelo modelo. As edificações são
+                ilustrativas e bloqueiam o fluxo. O modelo usa bordas fechadas,
+                sem infiltração nem contribuição dos telhados. Os resultados
+                descrevem este bairro fictício.
+            </p>
+
+            <p>
+                No passeio, arraste a imagem para olhar ao redor e toque
+                nas setas brancas sobre o asfalto para ir ao ponto seguinte.
+                No teclado, também é possível caminhar com W/A/S/D ou setas.
+                Arraste para olhar, inclusive para o chão. Toque no piso para
+                usar a ferramenta escolhida. Na vista aérea, arraste para
+                girar e inclinar a câmera. Use dois dedos, a roda do mouse
+                ou os botões de zoom. Selecione uma célula e use Focar rua
+                para aproximá-la. A busca rápida escolhe as duas células
+                livres com mais água em cada um de oito setores; a completa
+                testa todas as posições livres sem bueiro. Em caso de empate,
+                a outra métrica desempata. A vista superior facilita a seleção
+                das ruas. Com o mapa em foco, use as setas e Enter. Editar
+                o bairro ou os parâmetros zera o tempo nos dois cenários.
+                Zerar o tempo preserva as intervenções.
+            </p>
         </details>
     </main>
+
+    <!-- Módulos JavaScript -->
     <script src="cidade.js"></script>
-    <script src="modelo.js"></script>
+    <script src="simulacao-chuva-escoamento.js"></script>
     <script src="render.js"></script>
-    <script src="analise.js"></script>
+    <script src="busca-posicao-bueiro.js"></script>
     <script src="passeio.js"></script>
     <script src="interface.js"></script>
 </body>
