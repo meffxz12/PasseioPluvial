@@ -706,3 +706,103 @@ geometria.set(piso, cidade.length);
 
 
 
+
+// Chuva visual sobre a maquete e a camera em primeira pessoa.
+// A interface pode ligar ou desligar o efeito com chuva.definirAtiva(...).
+function criarChuvaVisual(mapa) {
+    const camada = document.createElement("canvas");
+    camada.setAttribute("aria-hidden", "true");
+    camada.style.cssText =
+        "position:fixed;pointer-events:none;z-index:1;display:none;";
+    document.body.append(camada);
+
+    const ctx = camada.getContext("2d");
+    const gotas = [];
+    let largura = 0;
+    let altura = 0;
+    let quadro = null;
+    let anterior = 0;
+    let ativa = false;
+
+    function ajustarCamada() {
+        const area = mapa.getBoundingClientRect();
+        largura = Math.round(area.width);
+        altura = Math.round(area.height);
+
+        camada.style.left = area.left + "px";
+        camada.style.top = area.top + "px";
+        camada.style.width = largura + "px";
+        camada.style.height = altura + "px";
+
+        const escala = Math.min(window.devicePixelRatio || 1, 2);
+        camada.width = Math.max(1, Math.round(largura * escala));
+        camada.height = Math.max(1, Math.round(altura * escala));
+        ctx.setTransform(escala, 0, 0, escala, 0, 0);
+
+        gotas.length = 0;
+        const quantidade = Math.min(240, Math.round(largura * altura / 6500));
+
+        for (let i = 0; i < quantidade; i++) {
+            const distancia = Math.random();
+            gotas.push({
+                x: Math.random() * (largura + 20),
+                y: Math.random() * altura,
+                velocidade: 270 + distancia * 330,
+                comprimento: 5 + distancia * 8
+            });
+        }
+    }
+
+    function animar(agora) {
+        const dt = Math.min((agora - anterior) / 1000, 0.05);
+        anterior = agora;
+        ctx.clearRect(0, 0, largura, altura);
+        ctx.strokeStyle = "rgba(205, 224, 238, 0.68)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+
+        for (const gota of gotas) {
+            const queda = gota.velocidade * dt;
+            gota.y += queda;
+            gota.x -= queda * 0.16;
+
+            if (gota.y > altura + gota.comprimento) {
+                gota.y = -gota.comprimento;
+                gota.x = Math.random() * (largura + 20);
+            }
+            if (gota.x < -gota.comprimento) gota.x = largura + 5;
+
+            ctx.moveTo(gota.x, gota.y);
+            ctx.lineTo(
+                gota.x - gota.comprimento * 0.16,
+                gota.y + gota.comprimento
+            );
+        }
+
+        ctx.stroke();
+        quadro = requestAnimationFrame(animar);
+    }
+
+    function definirAtiva(valor) {
+        if (ativa === valor) return;
+        ativa = valor;
+
+        if (ativa) {
+            ajustarCamada();
+            camada.style.display = "block";
+            anterior = performance.now();
+            quadro = requestAnimationFrame(animar);
+        } else {
+            cancelAnimationFrame(quadro);
+            quadro = null;
+            camada.style.display = "none";
+        }
+    }
+
+    const observador = new ResizeObserver(() => {
+        if (ativa) ajustarCamada();
+    });
+    observador.observe(mapa);
+
+    return { definirAtiva };
+}
