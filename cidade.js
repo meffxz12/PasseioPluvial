@@ -23,9 +23,13 @@ function copa(x,y,z,r){
  }
 }
 function arvore(x,y,z,h){box(x-.04,y-.05,z,.09,.11,h*.72,'816d54');for(let j=0;j<5;j++)copa(x+(j?Math.cos(j*2.4)*h*.15:0),y+(j?Math.sin(j*2.4)*h*.15:0),z+h*(j?.73:.90),h*.29);}
-function edificio([x,y,w,l,h,cor,verde],id){
- verde = false;
- const z=.15;const recuo = id === 6 ? 0 : 0.5;
+// Os tetos verdes estão desligados: troque para `true` para ativá-los nos lotes marcados.
+const TETOS_VERDES_ATIVOS=false;
+// Lote que encosta direto na calçada, sem o recuo de 0,5 m dos demais.
+const LOTE_SEM_RECUO=6;
+function edificio([x,y,w,l,h,cor,tetoVerde],id){
+ const verde=TETOS_VERDES_ATIVOS&&!!tetoVerde;
+ const z=.15;const recuo=id===LOTE_SEM_RECUO?0:.5;
  box(x-.52,y-recuo,.005,w+1.04,l+.5+recuo,.14,'c6bdad',2);box(x,y,z,w,l,h,cor,1);
  const andares=Math.max(2,Math.round(h/2.3));
  for(let k=0;k<4;k++){
@@ -76,32 +80,17 @@ function casa([x,y,w,l,h,cor]){
  box(x+.1,y+l,2.20,w-.2,.74,.10,'e6d6b8');
  for(const X of [x+.2,x+w-.25])box(X,y+l+.61,.14,.065,.065,2.1,'8b7966');
 }
-// Biblioteca recuada com panos de vidro e pórtico sombreado.
-function biblioteca([x,y,w,l,h]){
- box(x-.42,y-.4,.01,w+.84,l+.80,.13,'c5beae',2);
- box(x,y+.54,.15,w,l-.54,h,'e5e1d2',1);
- box(x+.25,y+.50,.45,w-.5,.06,h-.83,'607b80',4);
- box(x-.14,y-.22,h,w+.28,l+.40,.22,'e8e2cc');
- for(let j=0;j<4;j++)box(x+.16+(w-.48)*j/3,y-.14,.15,.15,.19,h-.12,'b59674');
- box(x+w*.14,y+l+.01,.89,w*.67,.02,1.0,'728787',4);
-}
+// Índices (em `lotes`) das casas térreas; os demais lotes são edifícios.
+const LOTES_CASA=[1,5,7];
+// Edifícios que substituem a fachada e o teto verde definidos na planta.
+const AJUSTES_LOTE={
+ 3:{fachada:'b5c4c8',tetoVerde:0},
+ 8:{fachada:'d5ae87',tetoVerde:1},
+ 10:{fachada:'a5b7a0',tetoVerde:0}};
 lotes.forEach((lote,i)=>{
- if([1,5,7].includes(i))casa(lote);
-  else if ([3, 8, 10].includes(i)) {
-    const cores = {
-        3: "b5c4c8",
-        8: "d5ae87",
-        10: "a5b7a0"
-    };
-
-    const novoLote = [...lote];
-
-    novoLote[5] = cores[i];
-    novoLote[6] = i === 8 ? 1 : 0;
-
-    edificio(novoLote, i);
- }
- else edificio(lote,i);
+ if(LOTES_CASA.includes(i))return casa(lote);
+ const ajuste=AJUSTES_LOTE[i];
+ edificio(ajuste?[...lote.slice(0,5),ajuste.fachada,ajuste.tetoVerde]:lote,i);
 });
 // Área livre diante do pequeno pavilhão central.
 arvore(12.95,14.45,.06,2.65);
@@ -123,14 +112,18 @@ for(const [x,y] of [[9.25,8.2],[18.35,8.2],[28.35,17.9],[18.35,25],[9.25,18.2]])
 
 const cidade=new Float32Array(verts);verts.length=0;
 const limitar=(v,a,b)=>Math.max(a,Math.min(b,v));
+// Limites do mapa (m) e folga mantida entre a pessoa e qualquer obstáculo.
+const BORDA_MAPA=.18,LIMITE_X=41.82,LIMITE_Y=29.82,FOLGA_PESSOA=.14;
+const dentroDoMapa=(x,y)=>x>BORDA_MAPA&&y>BORDA_MAPA&&x<LIMITE_X&&y<LIMITE_Y;
+// Verdadeiro se o ponto está dentro do retângulo [a,b,w,l] ampliado pela folga.
+const bateEm=(x,y,a,b,w,l)=>x>a-FOLGA_PESSOA&&x<a+w+FOLGA_PESSOA&&y>b-FOLGA_PESSOA&&y<b+l+FOLGA_PESSOA;
+const posicaoLivre=(x,y)=>dentroDoMapa(x,y)
+ &&!lotes.some(([a,b,w,l])=>bateEm(x,y,a,b,w,l))
+ &&!veiculos.some(v=>bateEm(x,y,v.x,v.y,v.w,v.l));
+// Move a pessoa `frente` metros no sentido do olhar e `lado` metros para a direita,
+// deslizando pelos obstáculos (cada eixo é testado separadamente).
 function passoPessoa(p,frente,lado){
  const dx=Math.cos(p.yaw)*frente-Math.sin(p.yaw)*lado,dy=Math.sin(p.yaw)*frente+Math.cos(p.yaw)*lado;
- const livre=(x,y)=>x>.18&&y>.18&&x<41.82&&y<29.82&&!lotes.some(([a,b,w,l])=>x>a-.14&&x<a+w+.14&&y>b-.14&&y<b+l+.14)&&!veiculos.some(v=>x>v.x-.14&&x<v.x+v.w+.14&&y>v.y-.14&&y<v.y+v.l+.14);
- if(livre(p.x+dx,p.y))p.x+=dx;if(livre(p.x,p.y+dy))p.y+=dy;
+ if(posicaoLivre(p.x+dx,p.y))p.x+=dx;
+ if(posicaoLivre(p.x,p.y+dy))p.y+=dy;
 }
-
-
-
-
-
-
