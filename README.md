@@ -1,64 +1,184 @@
-# Passeio Pluvial
+@'
+# PasseioPluvial
 
-Simulador de drenagem urbana em um bairro fictício com doze prédios. O projeto permite visualizar o escoamento da água da chuva, acompanhar pontos de alagamento e testar diferentes posições para instalação de bueiros.
+Simulador tridimensional de planejamento da drenagem urbana e mitigação de alagamentos, desenvolvido como projeto prático da disciplina de Computação Gráfica do curso de Engenharia da Computação do Instituto Federal do Maranhão (IFMA) — Campus Santa Inês.
 
-## Como executar
+## Sobre o projeto
 
-1. Mantenha todos os arquivos do projeto na mesma pasta.
-2. Abra o arquivo `index.html` em um navegador.
-3. O projeto funciona offline e requer suporte a WebGL.
+O PasseioPluvial permite simular o comportamento da água da chuva em um ambiente urbano tridimensional, analisar regiões de alagamento e avaliar diferentes alternativas de infraestrutura de drenagem.
+
+A proposta é motivada pelos impactos das chuvas intensas em áreas urbanas brasileiras, incluindo os eventos ocorridos no Rio Grande do Sul em 2024.
+
+O sistema possui finalidade acadêmica e didática, possibilitando a análise comparativa de cenários e intervenções urbanas.
+
+## Objetivos
+
+- Representar um ambiente urbano tridimensional interativo.
+- Simular a precipitação e o escoamento superficial da água.
+- Identificar regiões com maior concentração de alagamentos.
+- Estimar a quantidade e a capacidade de drenagem dos bueiros.
+- Avaliar diferentes distribuições da infraestrutura de drenagem.
+- Aplicar conceitos de Computação Gráfica em um problema urbano.
 
 ## Funcionalidades
 
-- **Simulação de chuva:** inicia e acompanha o escoamento da água pelo bairro.
-- **Modo Maquete:** permite visualizar o bairro de uma perspectiva geral.
-- **Modo Passeio:** permite caminhar pelas ruas utilizando as teclas W, A, S e D, as setas do teclado ou o direcional na tela.
-- **Câmera:** permite movimentar e girar a visualização do cenário.
-- **Visualização lado a lado:** compara o bairro original com a versão modificada, mantendo as câmeras e o relógio sincronizados.
-- **Edição do bairro:** permite instalar e retirar bueiros, além de elevar ou baixar partes do terreno.
-- **Desfazer alterações:** permite reverter modificações realizadas no cenário.
-- **Busca de posição para bueiros:** procura locais adequados para instalação, considerando a área alagada ou a profundidade máxima da água.
-- **Aplicação de sugestões:** permite aplicar ao bairro a posição encontrada pela busca.
+### Ambiente tridimensional
 
-## Organização dos arquivos
+- Bairro urbano de 84 x 60 metros.
+- Ruas, calçadas, casas, prédios, veículos e vegetação.
+- Visualização aérea e navegação em primeira pessoa.
+- Controle de câmera, rotação e aproximação.
+- Detecção de colisões durante a navegação.
+- Renderização dinâmica da água, iluminação e efeitos de chuva.
 
-- `index.html`: estrutura principal da aplicação e organização dos elementos da interface.
-- `estilo.css`: estilos visuais, layout e adaptação da interface.
-- `interface.js`: integração dos componentes, controles e interações do usuário.
-- `cidade.js`: construção do cenário, incluindo prédios, ruas, árvores, veículos e elementos da cidade.
-- `simulacao-chuva-escoamento.js`: modelo de chuva, escoamento da água e alterações no terreno.
-- `render.js`: renderização gráfica em WebGL, câmeras, sombras e efeitos visuais.
-- `busca-posicao-bueiro.js`: busca e análise de posições para instalação de bueiros.
-- `passeio.js`: controles de caminhada, pontos de navegação e verificação de caminhos livres.
-- `testes-simulacao-pluvial.cjs`: testes automatizados da simulação.
+### Simulação pluvial
+
+- Configuração da precipitação acumulada em milímetros.
+- Definição da duração e da intensidade média da chuva.
+- Simulação do escoamento superficial.
+- Alteração das características do relevo.
+- Contribuição simplificada da água proveniente dos telhados.
+- Coeficientes diferenciados de escoamento superficial.
+- Escoamento após o encerramento da chuva.
+
+### Planejamento da drenagem
+
+- Instalação e remoção de bueiros.
+- Instalação em posições adequadas junto às sarjetas.
+- Diferentes tamanhos e capacidades de drenagem.
+- Configuração individual da vazão e da obstrução.
+- Representação visual dos bueiros conforme suas dimensões.
+- Estimativa da quantidade necessária de bueiros.
+- Distribuição automática dos dispositivos de drenagem.
+- Avaliação da capacidade da infraestrutura existente.
+- Limite simplificado da capacidade da rede de drenagem.
+
+### Análise dos resultados
+
+- Comparação simultânea entre cenários.
+- Área atingida pelo alagamento.
+- Profundidade máxima da água.
+- Volume de água drenado.
+- Avaliação das metas de drenagem.
+- Identificação de regiões críticas.
+
+## Tecnologias utilizadas
+
+- HTML5
+- CSS3
+- JavaScript
+- WebGL
+- GLSL
+- Node.js para execução dos testes automatizados
+- Git e GitHub para controle de versão
+
+## Conceitos de Computação Gráfica
+
+O projeto aplica conceitos relacionados à construção e visualização de ambientes tridimensionais, incluindo:
+
+- Modelagem geométrica.
+- Vetores e coordenadas tridimensionais.
+- Transformações geométricas.
+- Projeções e sistemas de câmera.
+- Pipeline gráfico.
+- Vertex shaders e fragment shaders.
+- Iluminação, materiais e reflexos.
+- Renderização de superfícies dinâmicas.
+- Detecção de colisões.
+- Animação e interação em tempo real.
 
 ## Funcionamento da simulação
 
-O bairro é dividido em células de 1 m². A simulação utiliza intervalos de 5 segundos e representa até 15 minutos de chuva simulada.
+O ambiente urbano é discretizado em uma malha de células de 1 m². Cada célula possui informações relacionadas à elevação do terreno e à quantidade de água acumulada.
 
-A capacidade de drenagem dos bueiros é considerada no cálculo do escoamento, permitindo observar como diferentes posições de instalação podem influenciar o comportamento da água.
+A precipitação adiciona água ao modelo, enquanto o escoamento ocorre entre células vizinhas conforme as diferenças de nível.
 
-A área alagada considera regiões com profundidade de água superior a 10 mm.
+Os dispositivos de drenagem removem água de acordo com suas capacidades, condições de obstrução e disponibilidade local de água.
 
-## Busca de posições para bueiros
+O dimensionamento utiliza estimativas de escoamento e uma estratégia heurística de distribuição dos bueiros, permitindo avaliar alternativas de intervenção.
 
-A ferramenta permite procurar posições para instalação de bueiros com base em dois critérios:
+As principais unidades utilizadas são:
 
-- **Menor área alagada:** busca reduzir a extensão das regiões inundadas.
-- **Menor profundidade máxima:** busca reduzir o ponto de maior acúmulo de água.
+- Precipitação: mm.
+- Intensidade da chuva: mm/h.
+- Profundidade da água: mm ou cm.
+- Área: m².
+- Volume: litros ou m³.
+- Vazão: L/s.
 
-A busca rápida avalia até 16 possibilidades, enquanto a busca completa analisa todas as posições livres disponíveis.
+## Organização dos arquivos
 
-## Testes
+| Arquivo | Responsabilidade |
+| --- | --- |
+| index.html | Estrutura principal da aplicação |
+| estilo.css | Estilização e organização visual |
+| interface.js | Controles, interação e integração dos módulos |
+| cidade.js | Modelagem geométrica do ambiente urbano |
+| render.js | Renderização gráfica, câmeras e efeitos visuais |
+| passeio.js | Navegação e movimentação pelo ambiente |
+| simulacao-chuva-escoamento.js | Modelo de precipitação, escoamento e drenagem |
+| busca-posicao-bueiro.js | Dimensionamento e distribuição dos bueiros |
+| testes-simulacao-pluvial.cjs | Testes automatizados da simulação e navegação |
+| testes-planejamento.cjs | Testes automatizados do planejamento da drenagem |
 
-Para executar os testes automatizados, utilize:
+## Como executar
+
+1. Clone ou baixe o repositório.
+2. Mantenha os arquivos do projeto na mesma pasta.
+3. Abra o arquivo index.html em um navegador com suporte a WebGL.
+
+A aplicação não necessita de instalação de dependências para sua execução no navegador.
+
+## Controles
+
+- W, A, S e D ou setas direcionais: movimentação.
+- Mouse: controle da direção de visualização.
+- Controles da interface: alternância de câmera e configuração da simulação.
+
+## Testes automatizados
+
+Com o Node.js instalado, execute na pasta do projeto:
 
 
 node testes-simulacao-pluvial.cjs
+node testes-planejamento.cjs
 
 
-## Limitações do modelo
+Os testes verificam aspectos relacionados à simulação, navegação, conservação da água e planejamento da infraestrutura de drenagem.
 
-A simulação utiliza um modelo simplificado de drenagem urbana. Não considera rede subterrânea de tubulações, infiltração no solo ou contribuição de água proveniente dos telhados.
+## Limitações
 
-As métricas apresentadas representam os resultados do modelo simulado e não substituem estudos técnicos de drenagem urbana.
+O PasseioPluvial utiliza um modelo simplificado de escoamento superficial e drenagem urbana.
+
+A aplicação não representa integralmente redes subterrâneas de tubulações, sistemas fluviais, condições meteorológicas reais ou todos os fenômenos hidráulicos envolvidos em eventos extremos.
+
+As dimensões e capacidades dos bueiros são parâmetros didáticos. As recomendações produzidas pelo sistema não constituem projetos executivos de engenharia nem garantem a ausência de alagamentos.
+
+## Trabalhos futuros
+
+- Integração com dados topográficos reais.
+- Importação de dados meteorológicos.
+- Representação detalhada das redes subterrâneas.
+- Aprimoramento dos algoritmos de dimensionamento.
+- Validação do modelo com dados de eventos reais.
+- Otimização do desempenho gráfico e computacional.
+
+## Equipe
+
+- Maria Eduarda Farias Fernandes
+- Ana Alice Barros Taveira
+- Paulo Lira Oliveira
+- Emilly Pinheiro Oliveira
+
+## Informações acadêmicas
+
+**Instituição:** Instituto Federal do Maranhão — Campus Santa Inês
+
+**Curso:** Engenharia da Computação
+
+**Disciplina:** Computação Gráfica
+
+**Ano:** 2026
+
+Projeto desenvolvido para a avaliação P3.
+'@ | Set-Content -Path README.md -Encoding UTF8
