@@ -115,16 +115,23 @@
             <aside id="configuracao" hidden>
                 <h2>Configurar experimento</h2>
 
-                <label for="rain">
-                    Chuva <strong id="rate"></strong>
-                </label>
-                <input type="range" id="rain" min="30" max="150" step="10" value="90">
-
-                <label for="cap">
-                    Capacidade por bueiro <strong id="capacity"></strong>
-                </label>
-                <input type="range" id="cap" min="1" max="12" value="8">
-
+                <label for="precipitacao">Precipitação acumulada (mm)</label>
+                <input type="number" id="precipitacao" min="0" max="1000" step="0.1" value="22.5">
+                <label for="duracaoChuva">Duração (min)</label>
+                <input type="number" id="duracaoChuva" min="5" max="1440" step="5" value="15">
+                <p class="hint">Intensidade média: <strong id="rate"></strong></p>
+                <input type="hidden" id="rain" value="90">
+                <label for="cenarioChuva">Cenário de chuva</label>
+                <select id="cenarioChuva"><option value="livre">Personalizado</option><option value="forte">Exemplo: 60 mm em 1 h</option><option value="extremo">Exemplo extremo: 150 mm em 2 h</option><option value="rs">Exemplo inspirado no RS: 213,6 mm em 24 h (uniforme)</option></select>
+                <label for="posChuva">Escoamento após a chuva (min)</label>
+                <select id="posChuva"><option value="0">Sem período adicional</option><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="60">60 minutos</option></select>
+                <label for="rede">Capacidade total da rede (L/s)</label>
+                <input type="number" id="rede" min="0" max="100000" value="1000">
+                <label for="cap">Tipo de bueiro <strong id="capacity"></strong></label>
+                <select id="cap"><option value="10">Pequeno · 40 × 40 cm</option><option value="30" selected>Médio · 60 × 60 cm</option><option value="60">Grande · 100 × 60 cm</option><option value="120">Duplo · 200 × 60 cm</option></select>
+                <label for="obstrucao">Obstrução (%)</label>
+                <input type="number" id="obstrucao" min="0" max="100" value="0">
+                <button id="editarBueiro" disabled>Atualizar bueiro selecionado</button>
                 <hr>
 
                 <h2>Editar bairro</h2>
@@ -149,34 +156,16 @@
 
                 <hr>
 
-                <h2>Onde colocar um bueiro?</h2>
-                <p class="hint">
-                    Teste um bueiro adicional no bairro editado.
-                    A comparação usa o resultado após 15 minutos.
-                </p>
-
+                <h2>Planejamento da drenagem</h2>
                 <label for="criterio">Objetivo</label>
-                <select id="criterio">
-                    <option value="pico">Menor profundidade máxima</option>
-                    <option value="alagadas">Menor área alagada</option>
-                </select>
-
-                <label for="alcance">Posições avaliadas</label>
-                <select id="alcance">
-                    <option value="rapida">Busca rápida · até 16 pontos</option>
-                    <option value="todas">Todas as células livres</option>
-                </select>
-
-                <div class="acoes">
-                    <button id="analisar">Analisar posições</button>
-                    <button id="cancelar" hidden>Cancelar</button>
-                </div>
-
-                <p id="analise" role="status" class="hint">
-                    A busca considera os bueiros já instalados.
-                </p>
-
-                <button id="usar" hidden>Instalar no ponto indicado</button>
+                <select id="criterio"><option value="minimizar">Reduzir alagamento</option><option value="quantidade">Buscar quantidade suficiente</option><option value="vazao">Dimensionar vazão e distribuição</option><option value="avaliar">Avaliar infraestrutura existente</option></select>
+                <label for="limiteAgua">Profundidade máxima desejada (cm)</label>
+                <input id="limiteAgua" type="number" min="0" max="100" step="1" value="5">
+                <p class="hint" id="estimativa"></p>
+                <div class="acoes"><button id="analisar">Dimensionar / avaliar</button><button id="cancelar" hidden>Cancelar</button></div>
+                <p id="analise" role="status" class="hint"></p>
+                <button id="usar" hidden>Aplicar distribuição sugerida</button>
+                <p class="hint">Estimativa didática; não garante ausência de alagamento. Não simula rios, remanso ou rede subterrânea detalhada.</p>
             </aside>
         </div>
 
@@ -199,8 +188,8 @@
                         <thead>
                             <tr>
                                 <th>Cenário</th>
-                                <th>Área ≥ 10 mm</th>
-                                <th>Pico de água</th>
+                                <th>Área máxima ≥ 10 mm</th>
+                                <th>Pico no evento</th>
                                 <th>Drenado</th>
                             </tr>
                         </thead>
@@ -215,13 +204,13 @@
             <summary>Como funciona a simulação</summary>
 
             <p>
-                O terreno usa 42 × 30 células de 1 m². A cada 5 segundos
+                O terreno usa 84 × 60 células de 1 m². A cada 5 segundos
                 simulados, a chuva cai nas áreas livres e a água flui para
-                os vizinhos de menor nível. A água tem altura visual ampliada,
+                os vizinhos de menor nível. A água é representada em escala métrica, com
                 ondulações e reflexos dos prédios. As métricas usam a
                 profundidade calculada pelo modelo. As edificações são
                 ilustrativas e bloqueiam o fluxo. O modelo usa bordas fechadas,
-                sem infiltração nem contribuição dos telhados. Os resultados
+                com perdas simplificadas por superfície e contribuição dos telhados para o solo vizinho. A vazão de cada entrada depende da lâmina disponível, obstrução e limite da rede. Os resultados
                 descrevem este bairro fictício.
             </p>
 
@@ -233,10 +222,7 @@
                 usar a ferramenta escolhida. Na vista aérea, arraste para
                 girar e inclinar a câmera. Use dois dedos, a roda do mouse
                 ou os botões de zoom. Selecione uma célula e use Focar rua
-                para aproximá-la. A busca rápida escolhe as duas células
-                livres com mais água em cada um de oito setores; a completa
-                testa todas as posições livres sem bueiro. Em caso de empate,
-                a outra métrica desempata. A vista superior facilita a seleção
+                para aproximá-la. O dimensionamento testa distribuições heurísticas em sarjetas e considera o pico durante todo o evento. A vista superior facilita a seleção
                 das ruas. Com o mapa em foco, use as setas e Enter. Editar
                 o bairro ou os parâmetros zera o tempo nos dois cenários.
                 Zerar o tempo preserva as intervenções.
