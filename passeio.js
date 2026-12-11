@@ -1,13 +1,12 @@
 // Navegação do modo Passeio. Depende de `passoPessoa`, definida em cidade.js.
 
 // Pontos navegáveis sobre as duas ruas e suas três travessas (coordenadas em metros).
-const RUAS_HORIZONTAIS=[10.8,19.1];                          // valores de y
-const PARADAS_X=[3.4,7,10.5,15,20,25,30.2,35,39.4];          // pontos ao longo de cada rua
-const TRAVESSAS_VERTICAIS=[10.5,20,30.2];                    // valores de x
-const PARADAS_Y=[3,6.6,14.9,23.1,26.4];                      // pontos ao longo de cada travessa
-const paradas=[
- ...RUAS_HORIZONTAIS.flatMap(y=>PARADAS_X.map(x=>({x,y}))),
- ...TRAVESSAS_VERTICAIS.flatMap(x=>PARADAS_Y.map(y=>({x,y})))];
+const RUAS_HORIZONTAIS=[3,21,39,57];
+const TRAVESSAS_VERTICAIS=[3,22,42,62,81];
+const paradas=Array.from(new Map([
+ ...RUAS_HORIZONTAIS.flatMap(y=>Array.from({length:17},(_,i)=>({x:3+i*4.875,y}))),
+ ...TRAVESSAS_VERTICAIS.flatMap(x=>Array.from({length:13},(_,i)=>({x,y:3+i*4.5})))
+].filter(q=>posicaoLivre(q.x,q.y)).map(q=>[`${q.x},${q.y}`,q])).values());
 
 // Parâmetros das setas de destino.
 const ALCANCE_MIN=1.15;        // ignora paradas muito próximas (m)
